@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GateKeeper</title>
+<style>
+  body { margin:0; padding:24px; font:14px system-ui,sans-serif; background:#0d1117; color:#e6edf3; }
+  .cards { display:flex; gap:12px; flex-wrap:wrap; }
+  .card { background:#161b22; border:1px solid #30363d; border-radius:10px; padding:12px 20px; min-width:90px; }
+  .card b { display:block; font-size:26px; }
+  canvas { width:100%; max-width:1150px; height:180px; background:#161b22; border:1px solid #30363d; border-radius:10px; margin:16px 0; }
+  table { width:100%; max-width:1150px; border-collapse:collapse; } td,th { text-align:left; padding:6px 10px; border-bottom:1px solid #21262d; }
+  .closed { color:#3fb950; } .open { color:#f85149; } .half-open { color:#d29922; }
+</style>
+</head>
+<body>
+<h1>GateKeeper</h1>
+<div class="cards" id="cards"></div>
+<p>Requests per second</p>
+<canvas id="chart" width="1150" height="180"></canvas>
+<table><thead><tr><th>Route</th><th>Upstream</th><th>Circuit</th><th>Served</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: cls ?? '' });
+const ctx = document.getElementById('chart').getContext('2d');
+async function refresh() {
+  const s = await (await fetch('/stats')).json();
+  const rates = s.rates;
+  const cards = { Requests: s.requests, 'Cache hits': s.cacheHits, 'Rate limited': s.limited, Retries: s.retries,
+    Errors: s.errors, 'p50 ms': s.p50, 'p95 ms': s.p95 };
+  document.getElementById('cards').replaceChildren(...Object.entries(cards).map(([k, v]) => {
+    const c = el('div', k, 'card'); c.prepend(el('b', v)); return c;
+  }));
+  ctx.clearRect(0, 0, 1150, 180);
+  const max = Math.max(10, ...rates);
+  ctx.strokeStyle = '#58a6ff'; ctx.lineWidth = 2; ctx.beginPath();
+  rates.forEach((r, i) => ctx[i ? 'lineTo' : 'moveTo'](10 + i * 1130 / 59, 170 - r / max * 150));
+  ctx.stroke();
+  ctx.fillStyle = '#8b949e'; ctx.fillText(`max ${max}/s`, 10, 14);
+  document.getElementById('rows').replaceChildren(...s.upstreams.map(u => {
+    const tr = el('tr');
+    tr.append(el('td', u.route), el('td', u.url), el('td', u.state, u.state), el('td', u.served));
+    return tr;
+  }));
+}
+refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

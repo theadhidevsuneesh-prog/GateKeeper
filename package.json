@@ -1,0 +1,9 @@
+{
+  "name": "gatekeeper",
+  "version": "1.0.0",
+  "description": "API gateway with rate limiting, caching, failover and a live dashboard",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": { "demo": "node demo.js", "test": "node --test" }
+}
