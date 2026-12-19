@@ -48,6 +48,7 @@ async function setup(t, route, options = {}) {
     let body = '';
     for await (const c of req) body += c;
     if (req.url === '/api/private') res.setHeader('cache-control', 'private');
+    if (req.url === '/api/lang') res.setHeader('vary', 'accept-language');
     if (req.url === '/api/slow') return;
     res.end(`${req.method} ${req.url} ${body}`);
   });
@@ -85,7 +86,9 @@ test('caches anonymous GETs only', async t => {
   assert.equal(await get('/api/a', { authorization: 'Bearer x' }), null);
   await get('/api/private');
   await get('/api/private');
-  assert.equal(hits.good, 4);
+  assert.equal(await get('/api/lang'), null);
+  assert.equal(await get('/api/lang'), null);
+  assert.equal(hits.good, 6);
 });
 
 test('limits, routes by whole segments and times out', async t => {

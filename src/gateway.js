@@ -114,7 +114,8 @@ export function createGateway({ routes, timeoutMs = 5000, breaker } = {}, now = 
     const headers = cleanHeaders(response.headers);
     const store = key && response.statusCode === 200 && !headers['set-cookie'] &&
       !/no-store|no-cache|private/.test(headers['cache-control'] ?? '') &&
-      !/^\*|cookie|authorization|origin|user-agent/i.test(headers.vary ?? '');
+      // the cache key covers only these request headers
+      String(headers.vary ?? '').split(',').every(v => ['', 'accept', 'accept-encoding'].includes(v.trim().toLowerCase()));
     if (response.statusCode >= 500) metrics.errors++;
     res.writeHead(response.statusCode, store ? { ...headers, 'x-cache': 'MISS' } : headers);
     if (store) {
